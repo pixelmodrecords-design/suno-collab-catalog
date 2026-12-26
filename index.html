@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suno Collab Catalog</title>
+<meta name="description" content="Browse, filter and track Suno Community Collabs locally in your browser. No account, no server — your data stays on your device.">
+<style>
+  :root{
+    --bg:#101014; --card:#1a1a21; --card2:#22222c; --line:#2e2e3a;
+    --text:#f2f2f5; --muted:#a7a7b5; --accent:#ff5a3c; --gold:#ffb020;
+    --green:#1fbf8f; --red:#ff5a5a; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+  .wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+  header h1{font-size:1.35rem;margin:0;flex:1;min-width:200px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .stat .label{color:var(--muted);font-size:.9rem}
+  .stat .value{font-size:2rem;font-weight:800;line-height:1.15}
+  .stat .value.gold{color:var(--gold)} .stat .value.red{color:var(--red)}
+  button,input,select{font:inherit;color:var(--text)}
+  .btn{background:var(--card2);border:1px solid var(--line);border-radius:999px;
+    padding:9px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{border-color:#4a4a5c}
+  .btn.primary{background:#e8e8ee;color:#14141a;border-color:#e8e8ee;font-weight:700}
+  .btn.accent{border-color:var(--accent);color:var(--accent);font-weight:700}
+  .btn.gold{border-color:var(--gold);color:var(--gold);font-weight:700}
+  .btn.done{background:var(--green);border-color:var(--green);color:#06251b;font-weight:800}
+  .btn.waiting{background:transparent;border-color:var(--gold);color:var(--gold);font-weight:700}
+  .btn.small{padding:6px 12px;font-size:.92rem}
+  .search{width:100%;background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:13px 18px;font-size:1rem;margin-bottom:12px}
+  .search::placeholder{color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  select{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:9px 14px}
+  .count{margin-left:auto;color:var(--muted)}
+  .advanced{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:16px}
+  .advanced[hidden]{display:none}
+  .group{margin-bottom:12px}
+  .group .glabel{color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 15px;cursor:pointer}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .badge-count{background:var(--accent);color:#fff;border-radius:999px;padding:0 8px;font-size:.85rem;font-weight:700}
+  .handles{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .hint{color:var(--muted);font-size:.9rem;margin-top:6px}
+  .drop{border:2px dashed var(--line);border-radius:var(--radius);padding:26px 18px;text-align:center;
+    color:var(--muted);margin-bottom:16px;background:var(--card)}
+  .drop.over{border-color:var(--accent);color:var(--text)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px}
+  .card.ended{opacity:.75}
+  .card .top{display:flex;gap:14px}
+  .cover{width:84px;height:84px;border-radius:12px;object-fit:cover;background:var(--card2);flex:none}
+  .title{font-size:1.12rem;font-weight:750;margin:0 0 4px}
+  .title.strike{text-decoration:line-through;text-decoration-color:var(--green);text-decoration-thickness:2px}
+  .meta{color:var(--muted)}
+  .meta .bounty{color:var(--gold);font-weight:700}
+  .meta .ended-on{color:var(--red);font-weight:650}
+  .pill{display:inline-block;border-radius:999px;padding:2px 11px;font-size:.85rem;font-weight:700;margin:2px 4px 2px 0}
+  .pill.done{background:var(--green);color:#06251b}
+  .pill.waiting{background:transparent;border:1px solid var(--gold);color:var(--gold)}
+  .pill.text{background:var(--card2);border:1px solid var(--line);color:var(--muted)}
+  .pill.mine{background:var(--accent);color:#fff}
+  .pill.ended{background:transparent;border:1px solid var(--red);color:var(--red)}
+  .summary{margin:10px 0 4px}
+  .note-line{color:var(--gold);margin-top:6px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .details-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .details-row .spacer{flex:1}
+  .details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  .details[hidden]{display:none}
+  .details h4{margin:12px 0 4px;font-size:.95rem}
+  .details p{margin:4px 0;white-space:pre-wrap;word-break:break-word}
+  .note-edit{display:flex;gap:8px;margin-top:6px}
+  .note-edit input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 13px;min-width:0}
+  .empty{text-align:center;color:var(--muted);padding:40px 16px}
+  dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);
+    max-width:min(620px,92vw);padding:22px}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  dialog h2{margin-top:0} dialog h3{margin:16px 0 4px}
+  dialog p,dialog li{color:#d8d8e0}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e8e8ee;color:#14141a;
+    border-radius:999px;padding:10px 20px;font-weight:650;box-shadow:0 6px 24px rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;text-align:center;z-index:50}
+  .toast.show{opacity:1}
+  footer{color:var(--muted);font-size:.88rem;text-align:center;margin-top:28px}
+  a{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎧 Suno Collab Catalog</h1>
+    <button class="btn" id="btn-instructions" type="button">ℹ️ Instructions</button>
+    <a class="btn" href="suno-collab-export.user.js" title="Install the Tampermonkey userscript that exports collabs from Suno">🚀 Get the export userscript</a>
+    <button class="btn" id="btn-import" type="button">⬆️ Import export</button>
+    <input type="file" id="file-input" accept=".json,application/json" hidden>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">🏆 Highest bounty</div><div class="value gold" id="stat-bounty">–</div></div>
+    <div class="stat"><div class="label">🔥 Expiring in &lt;24 h</div><div class="value red" id="stat-expiring">–</div></div>
+  </div>
+
+  <div class="drop" id="drop">
+    Drop your collab export JSON here, or use <strong>Import export</strong> above.<br>
+    <span class="hint">Get the export with the Tampermonkey userscript
+    (<strong>🚀 Get the export userscript</strong> above) on
+    <a href="https://suno.com/community-collab" target="_blank" rel="noopener">suno.com/community-collab</a>.
+    Everything stays in your browser.</span>
+  </div>
+
+  <input class="search" id="search" type="search" placeholder="🔍 Search title, @handle or request">
+
+  <div class="row">
+    <label for="sort">Sort</label>
+    <select id="sort">
+      <option value="deadline">Deadline</option>
+      <option value="bounty">Bounty</option>
+      <option value="submissions">Submissions</option>
+      <option value="newest">Newest</option>
+    </select>
+    <button class="btn small" id="sort-dir" type="button" title="Toggle ascending/descending">⬆️ Ascending</button>
+    <button class="btn small" id="btn-advanced" type="button" aria-expanded="false">Advanced <span id="advanced-summary"></span></button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <section class="advanced" id="advanced" hidden>
+    <div class="group">
+      <div class="glabel">Show</div>
+      <div class="chips" id="chips-show">
+        <button class="chip" data-value="all" type="button">All</button>
+        <button class="chip" data-value="favorites" type="button">⭐ Favorites</button>
+        <button class="chip" data-value="waiting" type="button">⏳ Waiting</button>
+        <button class="chip" data-value="done" type="button">✓ Done</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glabel">Bounty</div>
+      <div class="chips" id="chips-bounty">
+        <button class="chip" data-value="any" type="button">Any</button>
+        <button class="chip" data-value="with" type="button">With bounty</button>
+        <button class="chip" data-value="free" type="button">Free only</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glabel">More</div>
+      <div class="chips">
+        <button class="chip" id="chip-mine" type="button">Mine only</button>
+        <button class="chip" id="chip-hide-expired" type="button">Hide expired</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="glabel">Your Suno handle(s)</div>
+      <input class="handles" id="handles" type="text" placeholder="@yourhandle, @secondaccount" autocomplete="off">
+      <div class="hint">Used for “Mine only” and to mark your own collabs. Stored only in this browser.</div>
+    </div>
+    <div class="row" style="margin-bottom:0">
+      <button class="btn small" id="btn-reset" type="button">Reset filters</button>
+      <button class="btn small" id="btn-backup" type="button">⬇️ Backup marks</button>
+      <button class="btn small" id="btn-restore" type="button">⬆️ Restore marks</button>
+      <input type="file" id="restore-input" accept=".json,application/json" hidden>
+    </div>
+  </section>
+
+  <main id="list"></main>
+  <div class="empty" id="empty" hidden></div>
+
+  <footer>Unofficial fan tool, not affiliated with Suno. Your catalog, favorites and notes never leave this browser.</footer>
+</div>
+
+<dialog id="instructions">
+  <h2>ℹ️ Instructions</h2>
+  <h3>1. Export from Suno</h3>
+  <p>Install the Tampermonkey userscript via <strong>🚀 Get the export userscript</strong> above
+     (set it to run at <strong>document start</strong> in Tampermonkey's script settings), open
+     <a href="https://suno.com/community-collab" target="_blank" rel="noopener">suno.com/community-collab</a>
+     while logged in, and press <strong>🚀 Export Data</strong> in the 🧀 panel. It downloads a JSON
+     file with all open collabs plus the ones you submitted to.</p>
+  <h3>2. Import here</h3>
+  <p>Drop that JSON file onto this page (or use “Import export”). Re-import any time to refresh —
+     your favorites, notes and marks survive.</p>
+  <h3>3. Work the list</h3>
+  <ul>
+    <li><strong>⭐ Save</strong> = your to-do list. Then open <strong>Details</strong>, fill in
+        <strong>⭐ Favorite note</strong> and press <strong>Save</strong>. The note shows on the card,
+        is searchable, and goes into the briefing.</li>
+    <li><strong>Collab</strong> opens the collab page, <strong>Original</strong> the original song,
+        <strong>Remix</strong> starts a remix on Suno.</li>
+    <li><strong>Copy briefing</strong> copies a ready-made briefing for an AI chat, including the
+        ground rules: no Suno access without your explicit okay, generating/submitting only after
+        your approval including a listen first.</li>
+    <li><strong>✓ Done</strong> is two-stage for collabs you submitted to: first press = ⏳ Waiting
+        for the creator's decision, second press = ✓ Done. Done removes the collab from your favorites.</li>
+    <li><strong>Text only</strong> = a brief for a brand-new song; there is no original to remix.</li>
+  </ul>
+  <h3>Filters</h3>
+  <p>Search and sorting are always visible. Everything else lives under <strong>Advanced</strong>:
+     Show and Bounty are single-choice groups (tap again to reset), Mine only and Hide expired combine freely.
+     Enter your Suno handle(s) there so “Mine only” knows who you are.</p>
+  <h3>Privacy</h3>
+  <p>No account, no server, no tracking. The catalog and your marks are stored in this browser's
+     local storage only. Use “Backup marks” under Advanced to move them to another browser.</p>
+  <form method="dialog"><button class="btn primary" type="submit">Got it</button></form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* Suno Collab Catalog — static, local-only.
+   Data: userscript export JSON. Marks: localStorage. No network calls. */
+
+var LS = { projects:'scc.projects.v1', marks:'scc.marks.v1', handles:'scc.handles.v1', exportedAt:'scc.exportedAt.v1' };
+
+var state = {
+  projects: load(LS.projects, []),
+  marks: load(LS.marks, {}),
+  handles: load(LS.handles, []),
+  exportedAt: load(LS.exportedAt, null),
+  search: '',
+  sort: 'deadline', sortDir: 1,
+  show: 'all', bounty: 'any',
+  mineOnly: false, hideExpired: false,
+  expanded: {}
+};
+
+function load(key, fallback){
+  try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function save(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){ toast('Storage full — export a backup of your marks.'); }
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._h); toast._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+function mark(id){
+  if (!state.marks[id]) state.marks[id] = { fav:false, note:'', done:false, waiting:false };
+  return state.marks[id];
+}
+function isMine(p){
+  if (!p.creator_handle) return false;
+  var h = String(p.creator_handle).replace(/^@/, '').toLowerCase();
+  return state.handles.indexOf(h) !== -1;
+}
+function isEnded(p){
+  if (p.completed_at) return true;
+  if (p.status && p.status !== 'OPEN') return true;
+  if (p.deadline && new Date(p.deadline).getTime() < Date.now()) return true;
+  return false;
+}
+function isWaiting(p){
+  var m = state.marks[p.id];
+  if (m && m.done) return false;
+  if (m && m.waiting) return true;
+  return !!(p.submitted_by_me && !p.completed_at);
+}
+function fmtDate(iso){
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.toLocaleString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+function relTime(iso){
+  if (!iso) return '';
+  var ms = new Date(iso).getTime() - Date.now();
+  var abs = Math.abs(ms), h = abs / 36e5;
+  var txt = h < 1 ? Math.max(1, Math.round(abs/6e4)) + ' min'
+          : h < 48 ? Math.round(h) + ' h'
+          : Math.round(h/24) + ' d';
+  return ms >= 0 ? 'in ' + txt : txt + ' ago';
+}
+
+function normalizeProject(pr, submitted){
+  if (!pr || !pr.id) return null;
+  var p = {};
+  for (var k in pr) p[k] = pr[k];
+  if (submitted) p.submitted_by_me = true;
+  if (!p.collab_url) p.collab_url = 'https://suno.com/community-collab/c/' + p.id;
+  if (!p.original_song_url && p.original_clip_id) p.original_song_url = 'https://suno.com/song/' + p.original_clip_id;
+  if (!p.remix_url && p.original_clip_id) p.remix_url = 'https://suno.com/create?song_id=' + p.original_clip_id;
+  return p;
+}
+function parseExport(data){
+  var byId = {};
+  function add(list, submitted){
+    (list || []).forEach(function(pr){
+      var p = normalizeProject(pr, submitted);
+      if (!p) return;
+      if (byId[p.id]) {
+        var prev = byId[p.id];
+        byId[p.id] = Object.assign({}, prev, p, { submitted_by_me: !!(prev.submitted_by_me || p.submitted_by_me) });
+      } else byId[p.id] = p;
+    });
+  }
+  if (Array.isArray(data)) add(data, false);
+  else if (data && typeof data === 'object') {
+    add(data.projects, false);
+    add(data.submitted_projects, true);
+    if (!data.projects && !data.submitted_projects && Array.isArray(data.candidates)) add(data.candidates, false);
+  }
+  return Object.keys(byId).map(function(id){ return byId[id]; });
+}
+function importFile(file){
+  if (!file) return;
+  file.text().then(function(text){
+    var data;
+    try { data = JSON.parse(text); }
+    catch(e){ toast('That file is not valid JSON.'); return; }
+    var projects = parseExport(data);
+    if (!projects.length){ toast('No collabs found in that file.'); return; }
+    state.projects = projects;
+    state.exportedAt = (data && data.exported_at) || new Date().toISOString();
+    save(LS.projects, state.projects);
+    save(LS.exportedAt, state.exportedAt);
+    render();
+    var sub = projects.filter(function(p){ return p.submitted_by_me; }).length;
+    toast('Imported ' + projects.length + ' collabs' + (sub ? ' (' + sub + ' submitted by you)' : '') + '.');
+  }).catch(function(){ toast('Could not read that file.'); });
+}
+
+function buildBriefing(p){
+  var m = state.marks[p.id] || {};
+  var lines = [];
+  lines.push('Suno Community Collab briefing');
+  lines.push('');
+  lines.push('Ground rules: Do not access Suno until I explicitly allow it. ' +
+    'Generating or submitting only after my approval, including listening to the result first. ' +
+    'Discuss the direction with me before drafting anything.');
+  lines.push('');
+  lines.push('Title: ' + (p.title || '(untitled)'));
+  if (p.creator_handle) lines.push('Creator: @' + String(p.creator_handle).replace(/^@/, ''));
+  lines.push('Bounty: ' + (p.credit_bounty ? p.credit_bounty + ' credits' : 'Free'));
+  if (p.deadline) lines.push('Submission deadline: ' + fmtDate(p.deadline));
+  if (p.award_due_at) lines.push('Creator picks by: ' + fmtDate(p.award_due_at));
+  if (p.submitted_by_me) lines.push('Submitted: yes, I already submitted an entry.');
+  if (p.status) lines.push('Status: ' + p.status);
+  if (p.completed_at) lines.push('Decision: completed ' + fmtDate(p.completed_at) +
+    (p.resolution_reason ? ' (' + p.resolution_reason + ')' : ''));
+  if (p.is_text_only) lines.push('Note: text-only brief — no original track to remix, this needs a brand-new song.');
+  lines.push('');
+  lines.push('Collab: ' + p.collab_url);
+  if (p.original_song_url) lines.push('Original: ' + p.original_song_url);
+  if (p.remix_url && !p.is_text_only) lines.push('Remix: ' + p.remix_url);
+  var asks = (p.asks || []).map(function(a){ return a && a.text; }).filter(Boolean);
+  if (asks.length){ lines.push(''); lines.push("Creator's asks:"); asks.forEach(function(a){ lines.push('- ' + a); }); }
+  if (p.summary){ lines.push(''); lines.push('Summary: ' + p.summary); }
+  if (p.description){ lines.push(''); lines.push('Description: ' + p.description); }
+  if (m.note){ lines.push(''); lines.push('My favorite note: ' + m.note); }
+  lines.push('');
+  lines.push('First question for me: what did I hear in the original, and which direction should we take?');
+  return lines.join('\n');
+}
+function copyText(text, okMsg){
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(okMsg); }
+    catch(e){ toast('Copy failed — your browser blocked it.'); }
+    ta.remove();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+  } else fallback();
+}
+
+function visibleProjects(){
+  var q = state.search.trim().toLowerCase();
+  var list = state.projects.filter(function(p){
+    var m = state.marks[p.id] || {};
+    if (state.show === 'favorites' && !m.fav) return false;
+    if (state.show === 'waiting' && !isWaiting(p)) return false;
+    if (state.show === 'done' && !m.done) return false;
+    if (state.bounty === 'with' && !p.credit_bounty) return false;
+    if (state.bounty === 'free' && p.credit_bounty) return false;
+    if (state.mineOnly && !isMine(p)) return false;
+    if (state.hideExpired && isEnded(p)) return false;
+    if (q) {
+      var hay = [p.title, p.creator_handle, p.creator_display_name, p.summary, p.description, m.note]
+        .concat((p.asks || []).map(function(a){ return a && a.text; }))
+        .join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  var key = {
+    deadline: function(p){ return p.deadline ? new Date(p.deadline).getTime() : Infinity; },
+    bounty: function(p){ return p.credit_bounty || 0; },
+    submissions: function(p){ return p.submission_count || 0; },
+    newest: function(p){ return p.created_at ? new Date(p.created_at).getTime() : 0; }
+  }[state.sort];
+  list.sort(function(a, b){ return (key(a) - key(b)) * state.sortDir; });
+  return list;
+}
+function activeFilterSummary(){
+  var parts = [];
+  if (state.show !== 'all') parts.push({favorites:'⭐ Favorites', waiting:'⏳ Waiting', done:'✓ Done'}[state.show]);
+  if (state.bounty !== 'any') parts.push(state.bounty === 'with' ? 'With bounty' : 'Free only');
+  if (state.mineOnly) parts.push('Mine only');
+  if (state.hideExpired) parts.push('Hide expired');
+  return parts;
+}
+
+function cardHtml(p){
+  var m = state.marks[p.id] || {};
+  var ended = isEnded(p), waiting = isWaiting(p), mine = isMine(p);
+  var cover = p.original_clip_image_url || p.creator_avatar_url || '';
+  var pills = '';
+  if (m.done) pills += '<span class="pill done">✓ Done</span>';
+  else if (waiting) pills += '<span class="pill waiting">⏳ Waiting</span>';
+  if (p.is_text_only) pills += '<span class="pill text">Text only</span>';
+  if (mine) pills += '<span class="pill mine">Mine</span>';
+  if (ended && !m.done) pills += '<span class="pill ended">Ended</span>';
+
+  var deadlineHtml = '';
+  if (p.completed_at) deadlineHtml = '<span class="ended-on">🕐 Completed ' + esc(fmtDate(p.completed_at)) + '</span>';
+  else if (p.deadline) deadlineHtml = (ended ? '<span class="ended-on">🕐 Ended ' : '<span>🕐 Deadline ') +
+    esc(fmtDate(p.deadline)) + ' (' + esc(relTime(p.deadline)) + ')</span>';
+
+  var asks = (p.asks || []).map(function(a){ return a && a.text; }).filter(Boolean);
+  var expanded = !!state.expanded[p.id];
+
+  var details = '<div class="details"' + (expanded ? '' : ' hidden') + '>';
+  if (asks.length) details += '<h4>Creator\'s asks</h4>' + asks.map(function(a){ return '<p>• ' + esc(a) + '</p>'; }).join('');
+  if (p.description) details += '<h4>Description</h4><p>' + esc(p.description) + '</p>';
+  if (p.award_due_at) details += '<h4>Creator picks by</h4><p>' + esc(fmtDate(p.award_due_at)) + '</p>';
+  if (p.resolution_reason) details += '<h4>Decision</h4><p>' + esc(p.resolution_reason) +
+    (p.completed_at ? ' · ' + esc(fmtDate(p.completed_at)) : '') + '</p>';
+  if (m.fav) {
+    details += '<h4>⭐ Favorite note</h4><div class="note-edit">' +
+      '<input type="text" maxlength="500" data-note-input="' + esc(p.id) + '" ' +
+      'placeholder="Short note — why is this on your list?" value="' + esc(m.note || '') + '">' +
+      '<button class="btn small" type="button" data-action="save-note" data-id="' + esc(p.id) + '">Save</button></div>';
+  }
+  details += '</div>';
+
+  var doneBtn = m.done
+    ? '<button class="btn done" type="button" data-action="done" data-id="' + esc(p.id) + '">✓ Done</button>'
+    : waiting
+      ? '<button class="btn waiting" type="button" data-action="done" data-id="' + esc(p.id) + '">⏳ Waiting</button>'
+      : '<button class="btn" type="button" data-action="done" data-id="' + esc(p.id) + '">✓ Done</button>';
+
+  return '<article class="card' + (ended ? ' ended' : '') + '">' +
+    '<div class="top">' +
+      (cover ? '<img class="cover" src="' + esc(cover) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+      '<div>' +
+        '<h3 class="title' + ((m.done || ended) ? ' strike' : '') + '">' + esc(p.title || '(untitled)') + '</h3>' +
+        (pills ? '<div>' + pills + '</div>' : '') +
+        '<div class="meta">' + (p.creator_handle ? '@' + esc(String(p.creator_handle).replace(/^@/, '')) : '') + '</div>' +
+        '<div class="meta">' + (p.credit_bounty
+            ? '<span class="bounty">' + esc(p.credit_bounty) + ' credits</span>'
+            : '<span>Free</span>') +
+          (deadlineHtml ? ' &nbsp;' + deadlineHtml : '') + '</div>' +
+        '<div class="meta">👥 ' + esc(p.submission_count || 0) + ' submissions</div>' +
+      '</div>' +
+    '</div>' +
+    (p.summary ? '<p class="summary">' + esc(p.summary) + '</p>' : '') +
+    (m.note ? '<div class="note-line">⭐ ' + esc(m.note) + '</div>' : '') +
+    '<div class="btns">' +
+      '<button class="btn' + (m.fav ? ' gold' : '') + '" type="button" data-action="fav" data-id="' + esc(p.id) + '">' +
+        (m.fav ? '⭐ Favorite' : '☆ Save') + '</button>' +
+      '<a class="btn primary" href="' + esc(p.collab_url) + '" target="_blank" rel="noopener">📋 Collab</a>' +
+      (p.original_song_url && !p.is_text_only
+        ? '<a class="btn" href="' + esc(p.original_song_url) + '" target="_blank" rel="noopener">▶ Original</a>' : '') +
+    '</div>' +
+    '<div class="btns">' +
+      '<button class="btn" type="button" data-action="briefing" data-id="' + esc(p.id) + '">⧉ Copy briefing</button>' +
+      (p.remix_url && !p.is_text_only
+        ? '<a class="btn accent" href="' + esc(p.remix_url) + '" target="_blank" rel="noopener">✨ Remix</a>' : '') +
+    '</div>' +
+    '<div class="details-row">' +
+      '<button class="btn small" type="button" data-action="details" data-id="' + esc(p.id) + '">Details ' + (expanded ? '▴' : '▾') + '</button>' +
+      '<span class="spacer"></span>' + doneBtn +
+    '</div>' +
+    details +
+  '</article>';
+}
+
+function render(){
+  var list = visibleProjects();
+  var now = Date.now();
+  var open = state.projects.filter(function(p){ return !isEnded(p); });
+  document.getElementById('stat-bounty').textContent =
+    open.length ? Math.max.apply(null, open.map(function(p){ return p.credit_bounty || 0; })) : '–';
+  document.getElementById('stat-expiring').textContent = state.projects.length
+    ? open.filter(function(p){ return p.deadline && new Date(p.deadline).getTime() - now < 24*36e5; }).length
+    : '–';
+  document.getElementById('count').textContent =
+    state.projects.length ? list.length + ' of ' + state.projects.length : '';
+
+  var parts = activeFilterSummary();
+  document.getElementById('advanced-summary').innerHTML = parts.length
+    ? '<span class="badge-count">' + parts.length + '</span> ' + esc(parts.join(' · ')) : '';
+
+  document.querySelectorAll('#chips-show .chip').forEach(function(c){
+    c.classList.toggle('on', c.dataset.value === state.show);
+  });
+  document.querySelectorAll('#chips-bounty .chip').forEach(function(c){
+    c.classList.toggle('on', c.dataset.value === state.bounty);
+  });
+  document.getElementById('chip-mine').classList.toggle('on', state.mineOnly);
+  document.getElementById('chip-hide-expired').classList.toggle('on', state.hideExpired);
+  document.getElementById('sort-dir').textContent =
+    state.sortDir === 1 ? '⬆️ Ascending' : '⬇️ Descending';
+
+  var main = document.getElementById('list');
+  var empty = document.getElementById('empty');
+  if (!state.projects.length) {
+    main.innerHTML = '';
+    empty.hidden = false;
+    empty.innerHTML = 'No collabs yet.<br>Export them from Suno with the userscript, then drop the JSON file here.';
+  } else if (!list.length) {
+    main.innerHTML = '';
+    empty.hidden = false;
+    empty.textContent = 'Nothing matches the current search and filters.';
+  } else {
+    empty.hidden = true;
+    main.innerHTML = list.map(cardHtml).join('');
+  }
+}
+
+function onCardAction(action, id){
+  var p = state.projects.filter(function(x){ return x.id === id; })[0];
+  if (!p) return;
+  var m = mark(id);
+  if (action === 'fav') {
+    m.fav = !m.fav;
+    save(LS.marks, state.marks); render();
+  } else if (action === 'details') {
+    state.expanded[id] = !state.expanded[id]; render();
+  } else if (action === 'save-note') {
+    var input = document.querySelector('[data-note-input="' + CSS.escape(id) + '"]');
+    m.note = input ? input.value.trim().slice(0, 500) : m.note;
+    save(LS.marks, state.marks); render(); toast('Note saved.');
+  } else if (action === 'briefing') {
+    copyText(buildBriefing(p), 'Briefing copied — paste into a new chat.');
+  } else if (action === 'done') {
+    if (m.done) { m.done = false; m.waiting = false; }
+    else if (isWaiting(p) && !m.waiting && p.submitted_by_me && !p.completed_at) {
+      m.waiting = true; toast('⏳ Waiting for the creator\'s decision. Press again when it is decided.');
+    } else {
+      m.done = true; m.waiting = false;
+      if (m.fav) { m.fav = false; }
+      toast('✓ Done.');
+    }
+    save(LS.marks, state.marks); render();
+  }
+}
+document.getElementById('list').addEventListener('click', function(e){
+  var btn = e.target.closest('[data-action]');
+  if (btn) onCardAction(btn.dataset.action, btn.dataset.id);
+});
+document.getElementById('list').addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && e.target.matches('[data-note-input]')) {
+    onCardAction('save-note', e.target.dataset.noteInput);
+  }
+});
+
+document.getElementById('search').addEventListener('input', function(e){
+  state.search = e.target.value; render();
+});
+document.getElementById('sort').addEventListener('change', function(e){
+  state.sort = e.target.value;
+  state.sortDir = (state.sort === 'deadline') ? 1 : -1;
+  render();
+});
+document.getElementById('sort-dir').addEventListener('click', function(){
+  state.sortDir *= -1; render();
+});
+document.getElementById('btn-advanced').addEventListener('click', function(){
+  var panel = document.getElementById('advanced');
+  panel.hidden = !panel.hidden;
+  this.setAttribute('aria-expanded', String(!panel.hidden));
+});
+function chipGroup(id, key, resetValue){
+  document.getElementById(id).addEventListener('click', function(e){
+    var chip = e.target.closest('.chip'); if (!chip) return;
+    state[key] = (state[key] === chip.dataset.value) ? resetValue : chip.dataset.value;
+    render();
+  });
+}
+chipGroup('chips-show', 'show', 'all');
+chipGroup('chips-bounty', 'bounty', 'any');
+document.getElementById('chip-mine').addEventListener('click', function(){
+  state.mineOnly = !state.mineOnly;
+  if (state.mineOnly && !state.handles.length) toast('Enter your Suno handle(s) below so “Mine only” can find you.');
+  render();
+});
+document.getElementById('chip-hide-expired').addEventListener('click', function(){
+  state.hideExpired = !state.hideExpired; render();
+});
+document.getElementById('btn-reset').addEventListener('click', function(){
+  state.show = 'all'; state.bounty = 'any'; state.mineOnly = false; state.hideExpired = false;
+  state.search = ''; document.getElementById('search').value = '';
+  render();
+});
+var handlesInput = document.getElementById('handles');
+handlesInput.value = state.handles.map(function(h){ return '@' + h; }).join(', ');
+handlesInput.addEventListener('input', function(){
+  state.handles = handlesInput.value.split(/[,\s]+/)
+    .map(function(h){ return h.replace(/^@/, '').trim().toLowerCase(); })
+    .filter(Boolean);
+  save(LS.handles, state.handles); render();
+});
+
+var fileInput = document.getElementById('file-input');
+document.getElementById('btn-import').addEventListener('click', function(){ fileInput.click(); });
+fileInput.addEventListener('change', function(){ importFile(fileInput.files[0]); fileInput.value = ''; });
+var drop = document.getElementById('drop');
+['dragenter','dragover'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('over'); });
+});
+['dragleave','drop'].forEach(function(ev){
+  document.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('over'); });
+});
+document.addEventListener('drop', function(e){
+  var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) importFile(f);
+});
+document.getElementById('btn-backup').addEventListener('click', function(){
+  var payload = { app:'suno-collab-catalog', version:1, exported_at:new Date().toISOString(),
+                  marks:state.marks, handles:state.handles };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'suno-collab-catalog-marks.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+});
+var restoreInput = document.getElementById('restore-input');
+document.getElementById('btn-restore').addEventListener('click', function(){ restoreInput.click(); });
+restoreInput.addEventListener('change', function(){
+  var f = restoreInput.files[0]; restoreInput.value = '';
+  if (!f) return;
+  f.text().then(function(text){
+    var data = JSON.parse(text);
+    if (!data || typeof data.marks !== 'object') { toast('That is not a marks backup.'); return; }
+    state.marks = data.marks;
+    if (Array.isArray(data.handles)) {
+      state.handles = data.handles;
+      handlesInput.value = state.handles.map(function(h){ return '@' + h; }).join(', ');
+      save(LS.handles, state.handles);
+    }
+    save(LS.marks, state.marks); render(); toast('Marks restored.');
+  }).catch(function(){ toast('Could not read that backup.'); });
+});
+
+document.getElementById('btn-instructions').addEventListener('click', function(){
+  document.getElementById('instructions').showModal();
+});
+
+render();
+</script>
+</body>
+</html>
